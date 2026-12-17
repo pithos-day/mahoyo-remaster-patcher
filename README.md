@@ -1,0 +1,56 @@
+# mahoyo-remaster-patcher
+
+リマスター版「魔法使いの夜」(Steam) で、没シーン 7-1b（「その、二時間前の話」）を再生できるようにするファイルを作る CLI。Linux と Windows で動く。
+原作（2012 年の PC 版）のシナリオから演出を変換するので、原作とリマスター版の両方が手元に要る。ゲームのデータは含まず、出力は手元のファイルからその場で作る。
+
+## インストール
+
+必要なもの: Go 1.27 以上。
+
+```sh
+git clone https://github.com/pithos-day/mahoyo-remaster-patcher
+cd mahoyo-remaster-patcher
+go build ./cmd/mahoyo-remaster-patcher
+```
+
+## 使い方
+
+```sh
+mahoyo-remaster-patcher -orig <原作のフォルダ> -remaster <リマスター版のフォルダ> [-o <出力先>]
+```
+
+- リマスター版のフォルダは読むだけで、書き換えない。作った `data01100.hfa` は自分でゲームのフォルダに入れる
+- リマスター版の `data01100.hfa` は未改変のものが要る。パッチ済みのときは元に戻してから実行する
+
+- `-orig`: 原作のインストールフォルダ（`data.xp3` がある場所）
+- `-remaster`: リマスター版のインストールフォルダ（`WoH.exe` がある場所）
+- `-o`: 作った `data01100.hfa` の出力先フォルダ（既定 `.`）
+- `-force`: 動作を確かめた版と違うファイルでも続ける（既定 オフ）
+
+例:
+
+```sh
+mahoyo-remaster-patcher -orig ~/mahoyo -remaster ~/WoH -o out   # out/data01100.hfa を作る
+```
+
+入れ方:
+
+1. ゲームを終了する
+2. リマスター版のフォルダの `data01100.hfa` を別の場所に保存する（元に戻すときに使う）
+3. 作った `data01100.hfa` で上書きする
+
+没シーンは 7_1 の続きとして再生される。本編でも書庫でも、7_1 が終わるとそのまま始まる。
+Steam の「ファイルの整合性を確認」やゲームの更新で元に戻る。
+
+## 開発
+
+```sh
+# ゲームのデータが無くても動くテスト
+go test ./...
+# 手元のデータと突き合わせるテスト（正解ファイルのフォルダと原作のフォルダを指定する）
+MAHOYO_GOLDEN=<正解ファイルのフォルダ> MAHOYO_ORIG=<原作のフォルダ> go test ./...
+```
+
+## ライセンス
+
+MIT
