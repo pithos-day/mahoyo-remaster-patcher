@@ -1,0 +1,68 @@
+package cut71b
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+
+	"github.com/pithos-day/mahoyo-remaster-patcher/internal/hfa"
+	"github.com/pithos-day/mahoyo-remaster-patcher/internal/lenzu"
+)
+
+// リマスター版のファイル名と、その中で差し替えるスクリプト名。
+const (
+	ArchiveName = "data01100.hfa"
+	script71    = "7_1.chs"
+	script71B   = "7_1b.chs"
+)
+
+// 原作のアーカイブ内のシナリオ名。
+const ScenarioName = "scenario/7-1b.ks"
+
+// 動作を確かめた入力と出力の SHA-256。
+const (
+	KSHash      = "30cb1055658e28a81be3ef24ad1edbb6228f41e76a0b7e37cb68b82cc26affe6" // 原作の 7-1b.ks
+	ArchiveHash = "0145e8c22ce39117621cc74cbe4fdacc1b33309c0c3ab5ee1dde8b9b32e2341a" // 未改変の data01100.hfa
+	PatchedHash = "122b4d7f41502538aa3401c965c2b296522c24bb29d0351a40c007901f8f5020" // このツールが作る data01100.hfa
+	ExeHash     = "7a718cfca3fccafd9d7984e41206473a6152098d6e0f7374c52abf1581b6ad9a" // WoH.exe（アニメーション番号と画像名はこの版のもの）
+)
+
+// Patch は原作の 7-1b.ks（アーカイブから取り出したまま）と未改変の data01100.hfa から、
+// 没シーンを再生できる data01100.hfa を作る。
+func Patch(ks, archive []byte) (out []byte, warnings []string, err error) {
+	a, err := hfa.Parse(archive)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: %w", ArchiveName, err)
+	}
+	read := func(name string) ([]byte, error) {
+		b, err := a.Read(name)
+		if err != nil {
+			return nil, err
+		}
+		if b, err = lenzu.Decompress(b); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		return b, nil
+	}
+	orig71, err := read(script71)
+	if err != nil {
+		return nil, nil, err
+	}
+	orig71b, err := read(script71B)
+	if err != nil {
+		return nil, nil, err
+	}
+	s, err := Build(ks, orig71, orig71b)
+	if err != nil {
+		return nil, nil, err
+	}
+	repl := map[string][]byte{script71: lenzu.Compress(s.S71), script71B: lenzu.Compress(s.S71B)}
+	// 圧縮したものが展開で元に戻ることを確かめてから組み込む
+	for name, want := range map[string][]byte{script71: s.S71, script71B: s.S71B} {
+		if got, err := lenzu.Decompress(repl[name]); err != nil || !bytes.Equal(got, want) {
+			return nil, nil, errors.New(name + ": 圧縮結果を展開して元に戻らない")
+		}
+	}
+	out, err = a.Replace(repl)
+	return out, s.Warnings, err
+}
