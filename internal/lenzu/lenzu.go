@@ -1,4 +1,4 @@
-// Package lenzu は "LenZuCompressor" 形式（ハフマン符号 + LZ77）を展開する。
+// Package lenzu は "LenZuCompressor" 形式（ハフマン符号 + LZ77）を展開・圧縮する。
 //
 // MahoyoHDRepack（nike4613, GPLv3）の LenZuCompressorFile.Managed.cs を移植したもの。
 // https://github.com/nike4613/MahoyoHDRepack
