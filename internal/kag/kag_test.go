@@ -71,20 +71,34 @@ func TestSlotMapKeepsInsertionOrder(t *testing.T) {
 	}
 }
 
+// keyed はテスト用に、名前で書いた表のキーを Key で直す。
+func keyed[V any](m map[string]V) map[string]V {
+	out := make(map[string]V, len(m))
+	for k, v := range m {
+		out[Key(k)] = v
+	}
+	return out
+}
+
 func testRecipe() *Recipe {
-	bg, black := "img0001", "img0408"
 	return &Recipe{
-		Images:    map[string]*string{"bgA": &bg, "black": &black, "none": nil},
-		Sprites:   map[string][2]string{"青子A": {"aok_n_01_01_00", "test"}, "青子A|b": {"aok_n_01_01_02", "test"}},
+		Images:    keyed(map[string]string{"bgA": "img0001", "black": "img0408"}),
+		Sprites:   keyed(map[string][2]string{"青子A": {"aok_n_01_01_00", "test"}, "青子A|b": {"aok_n_01_01_02", "test"}}),
 		Dims:      map[string][4]int{},
 		BlurNames: []string{"aok_n_01_01_00_03_03", "img0001_02_02", "img0001_06_06"},
 		Tables: Tables{
-			BGM:    map[string]int{"m01": 2},
-			Effect: map[string][2]int{"夕": {0, 12}},
-			Env:    map[string]*[2]int{"bgA": nil},
+			BGM:    keyed(map[string]int{"m01": 2}),
+			Effect: keyed(map[string][2]int{"夕": {0, 12}}),
+			Env:    keyed(map[string]*[2]int{"bgA": nil}),
 			Type:   map[string]int{"13": 0},
 			Z:      map[string]int{"1000": 450, "2000": 650},
 		},
+	}
+}
+
+func TestKey(t *testing.T) {
+	if Key("bgA") == Key("bgB") || len(Key("bgA")) != 16 || Key("bgA") != Key("bgA") {
+		t.Error("Key が名前ごとに決まった 16 桁になっていない")
 	}
 }
 

@@ -69,7 +69,7 @@ func (c *Ctx) tagBG(a attrs) error {
 		slot = c.bg
 	}
 	c.emit(opImgHide, i(1), i(old))
-	d, ok := c.r.Dims[name]
+	d, ok := find(c.r.Dims, name)
 	if !ok {
 		d = defaultDims
 	}
@@ -224,9 +224,9 @@ func (c *Ctx) tagPartBG(a attrs) error {
 		return c.faceOverlay(a, name)
 	}
 	im := c.spriteOrImg(name)
-	d, ok := c.r.Dims[strings.SplitN(name, "|", 2)[0]]
+	d, ok := find(c.r.Dims, strings.SplitN(name, "|", 2)[0])
 	if !ok {
-		d, ok = c.r.Dims[name]
+		d, ok = find(c.r.Dims, name)
 	}
 	if im == "" || !ok {
 		c.warnf("partbg %s の対応が無い", name)
@@ -519,7 +519,7 @@ func (c *Ctx) tagSEAct(a attrs) error {
 }
 
 func (c *Ctx) tagPlay(a attrs) error {
-	id, ok := c.r.Tables.BGM[a["storage"]]
+	id, ok := find(c.r.Tables.BGM, a["storage"])
 	if !ok {
 		c.warnf("BGM %s の対応が無い", a["storage"])
 		return nil

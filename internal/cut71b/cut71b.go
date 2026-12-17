@@ -21,6 +21,7 @@ import (
 )
 
 // recipe.json は原作の名前とリマスターの名前・番号の対応表。画像の見た目を照合して決めたもの。
+// 原作側の名前は kag.Key で直したキーだけを載せ、このシーンで使う項目に絞ってある。
 //
 //go:embed recipe.json
 var recipeJSON []byte

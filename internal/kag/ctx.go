@@ -190,13 +190,20 @@ func (c *Ctx) newSlot() (int, error) {
 }
 
 func (c *Ctx) img(name string) string {
-	if p := c.r.Images[name]; p != nil {
-		return *p
-	}
-	return ""
+	im, _ := find(c.r.Images, name)
+	return im
 }
 
-func (c *Ctx) sprite(name string) string { return c.r.Sprites[name][0] }
+func (c *Ctx) sprite(name string) string {
+	s, _ := find(c.r.Sprites, name)
+	return s[0]
+}
+
+// spriteIsFallback は、立ち絵の対応が見た目の照合ではなく代用で決めたものかを返す。
+func (c *Ctx) spriteIsFallback(name string) bool {
+	s, _ := find(c.r.Sprites, name)
+	return strings.Contains(s[1], "fallback")
+}
 
 func (c *Ctx) spriteOrImg(name string) string {
 	if im := c.sprite(name); im != "" {
@@ -280,7 +287,7 @@ func (c *Ctx) fixBlur(name, im string, b int) (string, int) {
 	}
 	im2, b2 := im, 0
 	switch {
-	case strings.Contains(c.r.Sprites[name][1], "fallback") && len(sameB) > 0:
+	case c.spriteIsFallback(name) && len(sameB) > 0:
 		im2, b2 = sameB[0][:len(base)+3], b // 表情が代用のときは、ぼかし段階を優先する
 	case len(sameF) > 0:
 		b2 = nearest(sameF, b)
@@ -334,7 +341,7 @@ var (
 
 // effect は原作の effect 名を色調補正 [色, 種類] に直す。
 func (c *Ctx) effect(e string) ([2]int, bool) {
-	if v, ok := c.r.Tables.Effect[e]; ok {
+	if v, ok := find(c.r.Tables.Effect, e); ok {
 		return v, true
 	}
 	if m := monoRe.FindStringSubmatch(e); m != nil {
@@ -356,7 +363,7 @@ func (c *Ctx) env() ([2]int, bool) {
 		return [2]int{}, false
 	}
 	for _, k := range []string{c.curBG, bgLargeRe.ReplaceAllString(c.curBG, "$1")} {
-		if v, ok := c.r.Tables.Env[k]; ok {
+		if v, ok := find(c.r.Tables.Env, k); ok {
 			if v == nil {
 				return [2]int{}, false
 			}
