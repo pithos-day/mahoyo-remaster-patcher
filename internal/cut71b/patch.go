@@ -44,15 +44,15 @@ func Patch(ks, archive []byte) (out []byte, warnings []string, err error) {
 		}
 		return b, nil
 	}
-	orig71, err := read(script71)
+	stock71, err := read(script71)
 	if err != nil {
 		return nil, nil, err
 	}
-	orig71b, err := read(script71B)
+	stock71b, err := read(script71B)
 	if err != nil {
 		return nil, nil, err
 	}
-	s, err := Build(ks, orig71, orig71b)
+	s, err := Build(ks, stock71, stock71b)
 	if err != nil {
 		return nil, nil, err
 	}

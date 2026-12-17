@@ -18,25 +18,25 @@ import (
 )
 
 const (
-	origArchive = "data.xp3" // 原作のシナリオが入っているアーカイブ
-	remasterExe = "WoH.exe"
+	kirikiriArchive = "data.xp3" // 原作のシナリオが入っているアーカイブ
+	remasterExe     = "WoH.exe"
 )
 
 func main() {
-	orig := flag.String("orig", "", "原作のインストールフォルダ（data.xp3 がある場所）")
+	kirikiri := flag.String("kirikiri", "", "原作のインストールフォルダ（data.xp3 がある場所）")
 	remaster := flag.String("remaster", "", "リマスター版のインストールフォルダ（WoH.exe がある場所）")
 	outDir := flag.String("o", ".", "作った "+cut71b.ArchiveName+" の出力先フォルダ")
 	force := flag.Bool("force", false, "動作を確かめた版と違うファイルでも続ける")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "使い方: mahoyo-remaster-patcher -orig <原作のフォルダ> -remaster <リマスター版のフォルダ> [-o <出力先>]")
+		fmt.Fprintln(os.Stderr, "使い方: mahoyo-remaster-patcher -kirikiri <原作のフォルダ> -remaster <リマスター版のフォルダ> [-o <出力先>]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	if *orig == "" || *remaster == "" || flag.NArg() > 0 {
+	if *kirikiri == "" || *remaster == "" || flag.NArg() > 0 {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := run(*orig, *remaster, *outDir, *force); err != nil {
+	if err := run(*kirikiri, *remaster, *outDir, *force); err != nil {
 		fmt.Fprintln(os.Stderr, "エラー:", err)
 		os.Exit(1)
 	}
@@ -62,12 +62,12 @@ func (c checker) check(label string, data []byte, want, hint string) error {
 }
 
 // readScenario は原作のアーカイブから 7-1b.ks を取り出す。
-func readScenario(orig string) ([]byte, error) {
-	table, err := cxdec.LoadTableFromGame(orig)
+func readScenario(kirikiri string) ([]byte, error) {
+	table, err := cxdec.LoadTableFromGame(kirikiri)
 	if err != nil {
 		return nil, fmt.Errorf("%w\n原作のフォルダを指定してください", err)
 	}
-	a, err := xp3.Open(filepath.Join(orig, origArchive))
+	a, err := xp3.Open(filepath.Join(kirikiri, kirikiriArchive))
 	if err != nil {
 		return nil, err
 	}
@@ -75,9 +75,9 @@ func readScenario(orig string) ([]byte, error) {
 	return a.Read(cut71b.ScenarioName, cxdec.NewDecoder(table))
 }
 
-func run(orig, remaster, outDir string, force bool) error {
+func run(kirikiri, remaster, outDir string, force bool) error {
 	c := checker{force}
-	ks, err := readScenario(orig)
+	ks, err := readScenario(kirikiri)
 	if err != nil {
 		return err
 	}

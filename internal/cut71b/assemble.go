@@ -178,8 +178,8 @@ func assemble(stub []byte, ops []hcs.Op) ([]byte, error) {
 //  2. 書庫モードの終了分岐（変数24 == 1）を、成り立たない比較（== 2）にして無効にする
 //
 // 大きさを変えないよう、新しい名前 "7_1B" は使われていないエラー文言の末尾を削って置く。
-func patch71(orig []byte) ([]byte, error) {
-	d := append([]byte(nil), orig...)
+func patch71(stock []byte) ([]byte, error) {
+	d := append([]byte(nil), stock...)
 	s, err := hcs.Parse(d)
 	if err != nil {
 		return nil, err

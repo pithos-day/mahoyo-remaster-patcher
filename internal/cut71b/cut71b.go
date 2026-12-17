@@ -55,7 +55,7 @@ type Scripts struct {
 }
 
 // Build は原作の 7-1b.ks と製品版の 7_1 / 7_1b（展開後）から、差し替えるスクリプトを作る。
-func Build(ks, orig71, orig71b []byte) (*Scripts, error) {
+func Build(ks, stock71, stock71b []byte) (*Scripts, error) {
 	var rc recipe
 	if err := json.Unmarshal(recipeJSON, &rc); err != nil {
 		return nil, err
@@ -82,11 +82,11 @@ func Build(ks, orig71, orig71b []byte) (*Scripts, error) {
 	c.StopAllSE(500)
 	c.ResetWindow(windowAfter71)
 
-	s71b, err := assemble(orig71b, c.Ops)
+	s71b, err := assemble(stock71b, c.Ops)
 	if err != nil {
 		return nil, err
 	}
-	s71, err := patch71(orig71)
+	s71, err := patch71(stock71)
 	if err != nil {
 		return nil, err
 	}

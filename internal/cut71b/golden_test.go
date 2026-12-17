@@ -117,7 +117,7 @@ func TestBuildGolden(t *testing.T) {
 }
 
 func TestPatchGolden(t *testing.T) {
-	got, _, err := Patch(golden.Read(t, "7-1b.ks"), golden.Read(t, "data01100.orig.hfa"))
+	got, _, err := Patch(golden.Read(t, "7-1b.ks"), golden.Read(t, "data01100.stock.hfa"))
 	if err != nil {
 		t.Fatal(err)
 	}

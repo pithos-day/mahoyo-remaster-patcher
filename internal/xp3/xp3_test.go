@@ -10,12 +10,12 @@ import (
 	"github.com/pithos-day/mahoyo-remaster-patcher/internal/cxdec"
 )
 
-// 原作のインストールフォルダを MAHOYO_ORIG に指定したときだけ動く。
+// 原作のインストールフォルダを MAHOYO_KIRIKIRI に指定したときだけ動く。
 // 暗号化されたファイルを何本か取り出し、目次のチェックサムと合うことを確かめる。
 func TestReadEncrypted(t *testing.T) {
-	dir := os.Getenv("MAHOYO_ORIG")
+	dir := os.Getenv("MAHOYO_KIRIKIRI")
 	if dir == "" {
-		t.Skip("MAHOYO_ORIG が未設定")
+		t.Skip("MAHOYO_KIRIKIRI が未設定")
 	}
 	table, err := cxdec.LoadTableFromGame(dir)
 	if err != nil {

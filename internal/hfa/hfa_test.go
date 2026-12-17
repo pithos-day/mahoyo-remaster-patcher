@@ -8,7 +8,7 @@ import (
 )
 
 func TestReplaceGolden(t *testing.T) {
-	a, err := Parse(golden.Read(t, "data01100.orig.hfa"))
+	a, err := Parse(golden.Read(t, "data01100.stock.hfa"))
 	if err != nil {
 		t.Fatal(err)
 	}
