@@ -22,7 +22,10 @@ const firstLine = 1000
 // assemble は枠（製品版の 7_1b）の本文部分を ops に置き換えたスクリプトを作る。
 //
 //	枠の冒頭 → ops → 既読フラグを立てる命令 → 書庫なら終了 → 7_2 へジャンプ → 枠の末尾
-func assemble(stub []byte, ops []hcs.Op) ([]byte, error) {
+//
+// 枠にはページ 0 として「黒い背景を出す」だけの本文が入っている。keepBlank が偽ならそれも
+// ops で置き換え、真なら残してその後ろに ops を続ける。
+func assemble(stub []byte, ops []hcs.Op, keepBlank bool) ([]byte, error) {
 	s, err := hcs.Parse(stub)
 	if err != nil {
 		return nil, err
@@ -114,8 +117,12 @@ func assemble(stub []byte, ops []hcs.Op) ([]byte, error) {
 		old []uint32   // 枠から持ってきた断片（プール位置の付け替えが要る）
 		new []hcs.Word // 新しく作った断片
 	}
+	intro := kPage0
+	if keepBlank {
+		intro = kFlag
+	}
 	seqn := []piece{{old: header}}
-	for _, p := range pieces[:kPage0] {
+	for _, p := range pieces[:intro] {
 		seqn = append(seqn, piece{old: p})
 	}
 	for _, p := range body {

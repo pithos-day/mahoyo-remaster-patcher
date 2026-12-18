@@ -83,7 +83,7 @@ func Build(ks, stock71, stock71b []byte) (*Scripts, error) {
 	c.StopAllSE(500)
 	c.ResetWindow(windowAfter71)
 
-	s71b, err := assemble(stock71b, c.Ops)
+	s71b, err := assemble(stock71b, c.Ops, false)
 	if err != nil {
 		return nil, err
 	}
@@ -104,6 +104,15 @@ func decodeKS(b []byte) (string, error) {
 		u[n] = uint16(b[2+2*n]) | uint16(b[3+2*n])<<8
 	}
 	return strings.ReplaceAll(string(utf16.Decode(u)), "\r\n", "\n"), nil
+}
+
+// voiceOp はボイス v を、本文 line に付けるときの命令を返す。
+// 駒鳥の「意訳」: 地の文に付いた駒鳥のボイスは、製品版では別命令になっている。
+func voiceOp(v, line string) uint32 {
+	if strings.HasPrefix(v, robinVoicePrefix) && !strings.ContainsAny(line, "『』") {
+		return opVoiceBacklog
+	}
+	return opVoice
 }
 
 var (
@@ -136,12 +145,7 @@ func (w *textWriter) line(c *kag.Ctx, l string, last bool) error {
 	for n, id := range ids {
 		final := n == len(ids)-1
 		if v, ok := w.rc.Voices[strconv.Itoa(id)]; ok {
-			op := uint32(opVoice)
-			// 駒鳥の「意訳」: 地の文に付いた駒鳥のボイスは、製品版では別命令になっている
-			if strings.HasPrefix(v, robinVoicePrefix) && !strings.ContainsAny(l, "『』") {
-				op = opVoiceBacklog
-			}
-			c.Emit(op, hcs.Int(0), hcs.Str(v))
+			c.Emit(voiceOp(v, l), hcs.Int(0), hcs.Str(v))
 		}
 		st := w.carry
 		if n > 0 {
