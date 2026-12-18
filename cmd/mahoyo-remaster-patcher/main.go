@@ -1,6 +1,6 @@
 // mahoyo-remaster-patcher は、リマスター版「魔法使いの夜」(Steam) で没シーン 7-1b を
-// 再生できるようにする data01100.hfa を作る。原作（2012 年の PC 版）のシナリオを使うので、
-// 原作のインストールフォルダが必要。
+// 再生できるようにする data01100.hfa を作る。原作（2012 年の PC 版）のフォルダを指定すると
+// そのシナリオから演出を変換し、指定しなければ本文とボイスだけの簡易版を作る。
 package main
 
 import (
@@ -23,16 +23,16 @@ const (
 )
 
 func main() {
-	kirikiri := flag.String("kirikiri", "", "原作のインストールフォルダ（data.xp3 がある場所）")
+	kirikiri := flag.String("kirikiri", "", "原作のインストールフォルダ（data.xp3 がある場所）。省略すると本文とボイスだけの簡易版を作る")
 	remaster := flag.String("remaster", "", "リマスター版のインストールフォルダ（WoH.exe がある場所）")
 	outDir := flag.String("o", ".", "作った "+cut71b.ArchiveName+" の出力先フォルダ")
 	force := flag.Bool("force", false, "動作を確かめた版と違うファイルでも続ける")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "使い方: mahoyo-remaster-patcher -kirikiri <原作のフォルダ> -remaster <リマスター版のフォルダ> [-o <出力先>]")
+		fmt.Fprintln(os.Stderr, "使い方: mahoyo-remaster-patcher [-kirikiri <原作のフォルダ>] -remaster <リマスター版のフォルダ> [-o <出力先>]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	if *kirikiri == "" || *remaster == "" || flag.NArg() > 0 {
+	if *remaster == "" || flag.NArg() > 0 {
 		flag.Usage()
 		os.Exit(2)
 	}
@@ -75,16 +75,45 @@ func readScenario(kirikiri string) ([]byte, error) {
 	return a.Read(cut71b.ScenarioName, cxdec.NewDecoder(table))
 }
 
-func run(kirikiri, remaster, outDir string, force bool) error {
-	c := checker{force}
-	ks, err := readScenario(kirikiri)
-	if err != nil {
-		return err
-	}
-	if err := c.check("原作の "+cut71b.ScenarioName, ks, cut71b.KSHash, "原作の版が違う可能性があります。"); err != nil {
-		return err
+// build は data01100.hfa の中身を作る。kirikiri が空なら原作を使わない簡易版にする。
+func build(c checker, kirikiri, remaster string, archive []byte) ([]byte, error) {
+	if kirikiri == "" {
+		textPath := filepath.Join(remaster, cut71b.TextArchiveName)
+		texts, err := os.ReadFile(textPath)
+		if err != nil {
+			return nil, err
+		}
+		// ページの分け方は本文の長さで決まる
+		if err := c.check(textPath, texts, cut71b.TextArchiveHash, "ゲームの版が違うと、ページの分かれ方が変わる可能性があります。"); err != nil {
+			return nil, err
+		}
+		return cut71b.PatchTextOnly(archive, texts)
 	}
 
+	ks, err := readScenario(kirikiri)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.check("原作の "+cut71b.ScenarioName, ks, cut71b.KSHash, "原作の版が違う可能性があります。"); err != nil {
+		return nil, err
+	}
+	exe, err := os.ReadFile(filepath.Join(remaster, remasterExe))
+	if err != nil {
+		return nil, err
+	}
+	// 演出のアニメーション番号と画像名は exe の中の表に依存する
+	if err := c.check(remasterExe, exe, cut71b.ExeHash, "ゲームが更新されていると、演出が崩れたり止まったりする恐れがあります。"); err != nil {
+		return nil, err
+	}
+	out, warnings, err := cut71b.Patch(ks, archive)
+	for _, w := range warnings {
+		fmt.Fprintln(os.Stderr, "変換時の注意:", w)
+	}
+	return out, err
+}
+
+func run(kirikiri, remaster, outDir string, force bool) error {
+	c := checker{force}
 	inPath := filepath.Join(remaster, cut71b.ArchiveName)
 	outPath := filepath.Join(outDir, cut71b.ArchiveName)
 	// 元のファイルを上書きしない
@@ -103,21 +132,9 @@ func run(kirikiri, remaster, outDir string, force bool) error {
 	if err := c.check(inPath, archive, cut71b.ArchiveHash, "改変済みか、ゲームの版が違う可能性があります。"); err != nil {
 		return err
 	}
-	exe, err := os.ReadFile(filepath.Join(remaster, remasterExe))
+	out, err := build(c, kirikiri, remaster, archive)
 	if err != nil {
 		return err
-	}
-	// 演出のアニメーション番号と画像名は exe の中の表に依存する
-	if err := c.check(remasterExe, exe, cut71b.ExeHash, "ゲームが更新されていると、演出が崩れたり止まったりする恐れがあります。"); err != nil {
-		return err
-	}
-
-	out, warnings, err := cut71b.Patch(ks, archive)
-	if err != nil {
-		return err
-	}
-	for _, w := range warnings {
-		fmt.Fprintln(os.Stderr, "変換時の注意:", w)
 	}
 
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
@@ -126,7 +143,12 @@ func run(kirikiri, remaster, outDir string, force bool) error {
 	if err := os.WriteFile(outPath, out, 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("作成しました: %s\n", outPath)
+	if kirikiri == "" {
+		fmt.Printf("作成しました（本文とボイスだけの簡易版）: %s\n", outPath)
+		fmt.Println("背景・立ち絵・音楽・効果音は付きません。原作のフォルダを -kirikiri で指定すると演出付きで作れます。")
+	} else {
+		fmt.Printf("作成しました（演出付き）: %s\n", outPath)
+	}
 	if hashOf(out) == cut71b.PatchedHash {
 		fmt.Println("動作を確かめたファイルと同じ内容です。")
 	}
