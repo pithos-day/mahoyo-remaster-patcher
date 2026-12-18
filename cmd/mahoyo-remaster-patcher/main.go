@@ -126,7 +126,7 @@ func run(kirikiri, remaster, outDir string, force bool) error {
 	if err != nil {
 		return err
 	}
-	if hashOf(archive) == cut71b.PatchedHash {
+	if h := hashOf(archive); h == cut71b.PatchedHash || h == cut71b.TextOnlyHash {
 		return errors.New(inPath + " はすでにパッチ済みです。元のファイルに戻してから実行してください")
 	}
 	if err := c.check(inPath, archive, cut71b.ArchiveHash, "改変済みか、ゲームの版が違う可能性があります。"); err != nil {
@@ -149,7 +149,7 @@ func run(kirikiri, remaster, outDir string, force bool) error {
 	} else {
 		fmt.Printf("作成しました（演出付き）: %s\n", outPath)
 	}
-	if hashOf(out) == cut71b.PatchedHash {
+	if h := hashOf(out); h == cut71b.PatchedHash || h == cut71b.TextOnlyHash {
 		fmt.Println("動作を確かめたファイルと同じ内容です。")
 	}
 	fmt.Printf(`

@@ -52,10 +52,10 @@ Steam の「ファイルの整合性を確認」やゲームの更新で元に�
 # ゲームのデータが無くても動くテスト
 go test ./...
 # 手元のデータから実際に作り、ゲーム内で動作を確かめたファイルと同じになることを確かめる
-MAHOYO_KIRIKIRI=<原作のフォルダ> MAHOYO_STOCK_HFA=<未改変の data01100.hfa> go test ./...
+MAHOYO_KIRIKIRI=<原作のフォルダ> MAHOYO_STOCK_HFA=<未改変の data01100.hfa> MAHOYO_TEXT_HFA=<data00200.hfa> go test ./...
 ```
 
-変換の挙動を変えたときは、ゲーム内で確かめてから `internal/cut71b/patch.go` の `PatchedHash` を更新する。
+変換の挙動を変えたときは、ゲーム内で確かめてから `internal/cut71b/patch.go` の `PatchedHash`（演出付き）と `TextOnlyHash`（簡易版）を更新する。
 
 ## ライセンス
 

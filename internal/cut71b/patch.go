@@ -27,6 +27,7 @@ const (
 	ExeHash     = "7a718cfca3fccafd9d7984e41206473a6152098d6e0f7374c52abf1581b6ad9a" // WoH.exe（アニメーション番号と画像名はこの版のもの）
 	// 本文の入った data00200.hfa（簡易版のページの分け方はこの本文の長さで決まる）
 	TextArchiveHash = "80a0f082b5d4deeb88aca122de519807e9f8b2b21b31697fa3b612fb02733475"
+	TextOnlyHash    = "da90f7c4dbe46e5971e2704e626a3e309da5aa6623366f70f0a40ee6acaaedf9" // このツールが作る簡易版の data01100.hfa
 )
 
 // リマスター版の本文が入っているファイルと、その中の日本語の本文の名前。
