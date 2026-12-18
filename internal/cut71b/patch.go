@@ -27,9 +27,43 @@ const (
 	ExeHash     = "7a718cfca3fccafd9d7984e41206473a6152098d6e0f7374c52abf1581b6ad9a" // WoH.exe（アニメーション番号と画像名はこの版のもの）
 )
 
+// リマスター版の本文が入っているファイルと、その中の日本語の本文の名前。
+const (
+	TextArchiveName = "data00200.hfa"
+	textFile        = "script_text_ja.ctd"
+)
+
 // Patch は原作の 7-1b.ks（アーカイブから取り出したまま）と未改変の data01100.hfa から、
 // 没シーンを再生できる data01100.hfa を作る。
 func Patch(ks, archive []byte) (out []byte, warnings []string, err error) {
+	return patch(archive, func(stock71, stock71b []byte) (*Scripts, error) {
+		return Build(ks, stock71, stock71b)
+	})
+}
+
+// PatchTextOnly は原作を使わず、未改変の data01100.hfa と本文の入った data00200.hfa から、
+// 没シーンを本文とボイスだけで再生する data01100.hfa を作る。
+func PatchTextOnly(archive, textArchive []byte) ([]byte, error) {
+	ta, err := hfa.Parse(textArchive)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", TextArchiveName, err)
+	}
+	packed, err := ta.Read(textFile)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", TextArchiveName, err)
+	}
+	text, err := lenzu.Decompress(packed)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", textFile, err)
+	}
+	out, _, err := patch(archive, func(stock71, stock71b []byte) (*Scripts, error) {
+		return BuildTextOnly(SplitTexts(text), stock71, stock71b)
+	})
+	return out, err
+}
+
+// patch は data01100.hfa の 7_1 と 7_1b を、build が作ったスクリプトに差し替える。
+func patch(archive []byte, build func(stock71, stock71b []byte) (*Scripts, error)) (out []byte, warnings []string, err error) {
 	a, err := hfa.Parse(archive)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", ArchiveName, err)
@@ -52,7 +86,7 @@ func Patch(ks, archive []byte) (out []byte, warnings []string, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	s, err := Build(ks, stock71, stock71b)
+	s, err := build(stock71, stock71b)
 	if err != nil {
 		return nil, nil, err
 	}
